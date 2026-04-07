@@ -6,50 +6,105 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
-import com.example.dailyplanner.R
 import com.example.dailyplanner.data.database.TaskDatabase
 import com.example.dailyplanner.data.database.TaskEntity
 import com.example.dailyplanner.data.repository.TaskRepository
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import java.util.*
 
 class AddTaskFragment : Fragment() {
 
+    private lateinit var viewModel: AddTaskViewModel
     private lateinit var etName: TextInputEditText
     private lateinit var etDescription: TextInputEditText
-    private lateinit var btnSelectDateTime: Button
     private lateinit var tvSelectedDateTime: TextView
-    private lateinit var btnSave: Button
-    private lateinit var viewModel: AddTaskViewModel
-
     private var selectedStartTime: Long = 0
-    private var selectedEndTime: Long = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.fragment_add_task, container, false)
-    }
+    ): View {
+        // СОЗДАЁМ ВСЕ КОМПОНЕНТЫ КОДОМ (без XML!)
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
+        val scrollView = ScrollView(requireContext())
+        val layout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 48, 48, 48)
+        }
 
-        etName = view.findViewById(R.id.etTaskName)
-        etDescription = view.findViewById(R.id.etTaskDescription)
-        btnSelectDateTime = view.findViewById(R.id.btnSelectDateTime)
-        tvSelectedDateTime = view.findViewById(R.id.tvSelectedDateTime)
-        btnSave = view.findViewById(R.id.btnSaveTask)
+        // Поле для названия (с Material дизайном)
+        val nameInputLayout = TextInputLayout(requireContext()).apply {
+            hint = "Название дела"
+            setPadding(0, 0, 0, 16)
+        }
+        etName = TextInputEditText(requireContext()).apply {
+            textSize = 16f
+        }
+        nameInputLayout.addView(etName)
 
+        // Поле для описания
+        val descInputLayout = TextInputLayout(requireContext()).apply {
+            hint = "Описание (необязательно)"
+            setPadding(0, 0, 0, 16)
+        }
+        etDescription = TextInputEditText(requireContext()).apply {
+            textSize = 16f
+            minLines = 3
+        }
+        descInputLayout.addView(etDescription)
+
+        // Кнопка выбора даты/времени (MaterialButton)
+        val btnSelectDateTime = MaterialButton(requireContext()).apply {
+            text = "📅 Выбрать дату и время"
+            textSize = 14f
+            setPadding(32, 16, 32, 16)
+            cornerRadius = 30
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF2196F3.toInt())
+            setTextColor(android.graphics.Color.WHITE)
+        }
+
+        // Текст выбранной даты
+        tvSelectedDateTime = TextView(requireContext()).apply {
+            text = "Дата и время не выбраны"
+            textSize = 14f
+            setPadding(32, 16, 32, 16)
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.graphics.Color.GRAY)
+        }
+
+        // Кнопка сохранения (MaterialButton)
+        val btnSave = MaterialButton(requireContext()).apply {
+            text = "💾 Сохранить задачу"
+            textSize = 14f
+            setPadding(32, 20, 32, 20)
+            cornerRadius = 30
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF4CAF50.toInt())
+            setTextColor(android.graphics.Color.WHITE)
+        }
+
+        // Добавляем всё в layout
+        layout.addView(nameInputLayout)
+        layout.addView(descInputLayout)
+        layout.addView(btnSelectDateTime)
+        layout.addView(tvSelectedDateTime)
+        layout.addView(btnSave)
+
+        scrollView.addView(layout)
+
+        // Инициализация ViewModel
         val database = TaskDatabase.getInstance(requireContext())
         val repository = TaskRepository(database.taskDao())
         viewModel = AddTaskViewModel(repository)
 
+        // Обработчики нажатий
         btnSelectDateTime.setOnClickListener {
             showDateTimePicker()
         }
@@ -57,6 +112,8 @@ class AddTaskFragment : Fragment() {
         btnSave.setOnClickListener {
             saveTask()
         }
+
+        return scrollView
     }
 
     private fun showDateTimePicker() {
@@ -72,12 +129,12 @@ class AddTaskFragment : Fragment() {
                             set(Calendar.MILLISECOND, 0)
                         }
                         selectedStartTime = startCalendar.timeInMillis
-                        selectedEndTime = selectedStartTime + (60 * 60 * 1000) // +1 час
 
                         tvSelectedDateTime.text = String.format(
-                            "Выбрано: %02d.%02d.%04d %02d:%02d",
+                            "✅ Выбрано: %02d.%02d.%04d %02d:%02d",
                             dayOfMonth, month + 1, year, hourOfDay, minute
                         )
+                        tvSelectedDateTime.setTextColor(android.graphics.Color.parseColor("#4CAF50"))
                     },
                     calendar.get(Calendar.HOUR_OF_DAY),
                     calendar.get(Calendar.MINUTE),
@@ -91,29 +148,28 @@ class AddTaskFragment : Fragment() {
     }
 
     private fun saveTask() {
-        val name = etName.text?.toString()?.trim()
-        val description = etDescription.text?.toString()?.trim()
+        val name = etName.text.toString().trim()
+        val description = etDescription.text.toString().trim()
 
-        if (name.isNullOrEmpty()) {
+        if (name.isEmpty()) {
             etName.error = "Введите название"
             return
         }
 
         if (selectedStartTime == 0L) {
-            android.widget.Toast.makeText(requireContext(), "Выберите дату и время", android.widget.Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Выберите дату и время", Toast.LENGTH_SHORT).show()
             return
         }
 
         val task = TaskEntity(
             name = name,
-            description = description ?: "",
+            description = description,
             dateStart = selectedStartTime,
-            dateFinish = selectedEndTime
+            dateFinish = selectedStartTime + (60 * 60 * 1000)
         )
 
         viewModel.addTask(task)
-
-        android.widget.Toast.makeText(requireContext(), "Задача добавлена!", android.widget.Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), "✅ Задача добавлена!", Toast.LENGTH_SHORT).show()
         parentFragmentManager.popBackStack()
     }
 }

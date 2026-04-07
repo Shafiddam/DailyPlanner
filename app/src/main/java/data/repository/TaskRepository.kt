@@ -16,4 +16,6 @@ class TaskRepository(private val taskDao: TaskDao) {
     suspend fun deleteTask(id: Long) = taskDao.deleteTask(id)
 
     suspend fun updateTask(task: TaskEntity) = taskDao.updateTask(task)
+
+    fun getAllTasks(): Flow<List<TaskEntity>> = taskDao.getAllTasks()
 }

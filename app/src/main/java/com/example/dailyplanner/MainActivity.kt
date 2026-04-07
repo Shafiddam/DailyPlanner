@@ -12,7 +12,7 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
-                .replace(R.id.nav_host_container, TaskListFragment())
+                .replace(R.id.fragment_container, TaskListFragment())  // ← исправлено
                 .commit()
         }
     }

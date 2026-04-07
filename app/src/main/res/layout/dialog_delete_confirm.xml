@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="@drawable/dialog_background">
+
+    <!-- Иконка корзины -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🗑️"
+        android:textSize="48sp"
+        android:gravity="center"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Заголовок -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Удалить задачу"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/black"
+        android:gravity="center"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Текст с названием задачи -->
+    <TextView
+        android:id="@+id/tvDeleteMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Вы уверены?"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:textColor="@android:color/darker_gray"
+        android:layout_marginBottom="24dp" />
+
+    <!-- Кнопки в ряд: Отмена слева, Удалить справа -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- Кнопка "Отмена" (синяя, без иконки) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDialogNo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="Отмена"
+            android:textSize="14sp"
+            app:cornerRadius="40dp"
+            android:backgroundTint="@android:color/transparent"
+            android:textColor="@android:color/holo_blue_dark"
+            app:strokeColor="@android:color/holo_blue_dark"
+            app:strokeWidth="1dp" />
+
+        <!-- Кнопка "Удалить" (красная, без иконки) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDialogYes"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Удалить"
+            android:textSize="14sp"
+            app:cornerRadius="40dp"
+            android:backgroundTint="@android:color/holo_red_dark"
+            android:textColor="@android:color/white" />
+
+    </LinearLayout>
+
+</LinearLayout>

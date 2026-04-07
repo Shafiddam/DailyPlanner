@@ -1,18 +1,19 @@
 package com.example.dailyplanner.ui.detail
 
+import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
-import android.widget.Button
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import com.example.dailyplanner.R
 import com.example.dailyplanner.data.database.TaskDatabase
 import com.example.dailyplanner.data.repository.TaskRepository
 import com.example.dailyplanner.ui.edit.EditTaskFragment
+import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -40,7 +41,10 @@ class TaskDetailFragment : Fragment() {
         val tvName = view.findViewById<TextView>(R.id.tvDetailName)
         val tvDateTime = view.findViewById<TextView>(R.id.tvDetailDateTime)
         val tvDescription = view.findViewById<TextView>(R.id.tvDetailDescription)
-        val btnDelete = view.findViewById<android.widget.Button>(R.id.btnDeleteTask)
+        val btnDelete = view.findViewById<Button>(R.id.btnDeleteTask)
+
+        // 🔥 НАХОДИМ КНОПКУ РЕДАКТИРОВАНИЯ
+        val btnEdit = view.findViewById<Button>(R.id.btnEditTask)
 
         val database = TaskDatabase.getInstance(requireContext())
         val repository = TaskRepository(database.taskDao())
@@ -57,19 +61,43 @@ class TaskDetailFragment : Fragment() {
 
         viewModel.loadTask(taskId)
 
-        val btnEdit = view.findViewById<Button>(R.id.btnEditTask)
+        // 🔥 КНОПКА РЕДАКТИРОВАНИЯ
         btnEdit.setOnClickListener {
             parentFragmentManager.beginTransaction()
-                .replace(R.id.nav_host_container, EditTaskFragment.newInstance(taskId))
+                .replace(R.id.fragment_container, EditTaskFragment.newInstance(taskId))
                 .addToBackStack(null)
                 .commit()
         }
 
+        // 🔥 КНОПКА УДАЛЕНИЯ (с диалогом)
         btnDelete.setOnClickListener {
+            showCustomDeleteDialog()
+        }
+    }
+
+    private fun showCustomDeleteDialog() {
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(R.layout.dialog_delete_confirm)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val tvMessage = dialog.findViewById<TextView>(R.id.tvDeleteMessage)
+        val btnYes = dialog.findViewById<MaterialButton>(R.id.btnDialogYes)
+        val btnNo = dialog.findViewById<MaterialButton>(R.id.btnDialogNo)
+
+        tvMessage.text = "«${viewModel.task.value?.name}» будет удалена безвозвратно"
+
+        btnYes.setOnClickListener {
             viewModel.deleteTask()
             Toast.makeText(requireContext(), "Задача удалена", Toast.LENGTH_SHORT).show()
             parentFragmentManager.popBackStack()
+            dialog.dismiss()
         }
+
+        btnNo.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 
     companion object {

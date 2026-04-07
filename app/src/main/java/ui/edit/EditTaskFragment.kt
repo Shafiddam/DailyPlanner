@@ -8,28 +8,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import com.example.dailyplanner.R
 import com.example.dailyplanner.data.database.TaskDatabase
 import com.example.dailyplanner.data.database.TaskEntity
 import com.example.dailyplanner.data.repository.TaskRepository
 import com.google.android.material.textfield.TextInputEditText
+import java.text.SimpleDateFormat
 import java.util.*
 
 class EditTaskFragment : Fragment() {
-
-    private lateinit var etName: TextInputEditText
-    private lateinit var etDescription: TextInputEditText
-    private lateinit var btnSelectDateTime: Button
-    private lateinit var tvSelectedDateTime: TextView
-    private lateinit var btnSave: Button
 
     private lateinit var viewModel: EditTaskViewModel
     private var taskId: Long = -1
     private var originalTask: TaskEntity? = null
     private var selectedStartTime: Long = 0
-    private var selectedEndTime: Long = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,11 +41,12 @@ class EditTaskFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        etName = view.findViewById(R.id.etTaskName)
-        etDescription = view.findViewById(R.id.etTaskDescription)
-        btnSelectDateTime = view.findViewById(R.id.btnSelectDateTime)
-        tvSelectedDateTime = view.findViewById(R.id.tvSelectedDateTime)
-        btnSave = view.findViewById(R.id.btnSaveTask)
+        val etName = view.findViewById<TextInputEditText>(R.id.etEditTaskName)
+        val etDescription = view.findViewById<TextInputEditText>(R.id.etEditTaskDescription)
+        val btnSelectDateTime = view.findViewById<Button>(R.id.btnEditSelectDateTime)
+        val tvSelectedDateTime = view.findViewById<TextView>(R.id.tvEditSelectedDateTime)
+        val btnCancel = view.findViewById<Button>(R.id.btnEditCancel)
+        val btnSave = view.findViewById<Button>(R.id.btnEditSave)
 
         val database = TaskDatabase.getInstance(requireContext())
         val repository = TaskRepository(database.taskDao())
@@ -65,35 +60,48 @@ class EditTaskFragment : Fragment() {
                 etName.setText(task.name)
                 etDescription.setText(task.description)
                 selectedStartTime = task.dateStart
-                selectedEndTime = task.dateFinish
-
-                val calendar = Calendar.getInstance().apply { timeInMillis = task.dateStart }
-                tvSelectedDateTime.text = String.format(
-                    "Выбрано: %02d.%02d.%04d %02d:%02d",
-                    calendar.get(Calendar.DAY_OF_MONTH),
-                    calendar.get(Calendar.MONTH) + 1,
-                    calendar.get(Calendar.YEAR),
-                    calendar.get(Calendar.HOUR_OF_DAY),
-                    calendar.get(Calendar.MINUTE)
-                )
+                val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+                tvSelectedDateTime.text = "Текущее: ${dateFormat.format(Date(task.dateStart))} - ${dateFormat.format(Date(task.dateFinish))}"
             }
         }
 
         btnSelectDateTime.setOnClickListener {
-            showDateTimePicker()
+            showDateTimePicker { startTime ->
+                selectedStartTime = startTime
+                val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+                tvSelectedDateTime.text = "Новое: ${dateFormat.format(Date(startTime))} - ${dateFormat.format(Date(startTime + 3600000))}"
+            }
+        }
+
+        btnCancel.setOnClickListener {
+            parentFragmentManager.popBackStack()
         }
 
         btnSave.setOnClickListener {
-            saveTask()
+            val name = etName.text.toString().trim()
+            val description = etDescription.text.toString().trim()
+
+            if (name.isEmpty()) {
+                etName.error = "Введите название"
+                return@setOnClickListener
+            }
+
+            val updatedTask = TaskEntity(
+                id = taskId,
+                name = name,
+                description = description,
+                dateStart = selectedStartTime,
+                dateFinish = selectedStartTime + 3600000
+            )
+
+            viewModel.updateTask(updatedTask)
+            Toast.makeText(requireContext(), "Задача обновлена", Toast.LENGTH_SHORT).show()
+            parentFragmentManager.popBackStack()
         }
     }
 
-    private fun showDateTimePicker() {
+    private fun showDateTimePicker(onDateTimeSelected: (Long) -> Unit) {
         val calendar = Calendar.getInstance()
-        if (selectedStartTime != 0L) {
-            calendar.timeInMillis = selectedStartTime
-        }
-
         DatePickerDialog(
             requireContext(),
             { _, year, month, dayOfMonth ->
@@ -104,13 +112,7 @@ class EditTaskFragment : Fragment() {
                             set(year, month, dayOfMonth, hourOfDay, minute, 0)
                             set(Calendar.MILLISECOND, 0)
                         }
-                        selectedStartTime = startCalendar.timeInMillis
-                        selectedEndTime = selectedStartTime + (60 * 60 * 1000)
-
-                        tvSelectedDateTime.text = String.format(
-                            "Выбрано: %02d.%02d.%04d %02d:%02d",
-                            dayOfMonth, month + 1, year, hourOfDay, minute
-                        )
+                        onDateTimeSelected(startCalendar.timeInMillis)
                     },
                     calendar.get(Calendar.HOUR_OF_DAY),
                     calendar.get(Calendar.MINUTE),
@@ -121,33 +123,6 @@ class EditTaskFragment : Fragment() {
             calendar.get(Calendar.MONTH),
             calendar.get(Calendar.DAY_OF_MONTH)
         ).show()
-    }
-
-    private fun saveTask() {
-        val name = etName.text?.toString()?.trim()
-        val description = etDescription.text?.toString()?.trim()
-
-        if (name.isNullOrEmpty()) {
-            etName.error = "Введите название"
-            return
-        }
-
-        if (selectedStartTime == 0L) {
-            android.widget.Toast.makeText(requireContext(), "Выберите дату и время", android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val updatedTask = TaskEntity(
-            id = taskId,
-            name = name,
-            description = description ?: "",
-            dateStart = selectedStartTime,
-            dateFinish = selectedEndTime
-        )
-
-        viewModel.updateTask(updatedTask)
-        android.widget.Toast.makeText(requireContext(), "Задача обновлена!", android.widget.Toast.LENGTH_SHORT).show()
-        parentFragmentManager.popBackStack()
     }
 
     companion object {

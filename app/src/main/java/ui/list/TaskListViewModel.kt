@@ -20,4 +20,17 @@ class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
             }
         }
     }
+
+    private val _allTasks = MutableLiveData<List<TaskEntity>>()
+    val allTasks: LiveData<List<TaskEntity>> = _allTasks
+
+    fun loadAllTasks() {
+        viewModelScope.launch {
+            repository.getAllTasks().collect { taskList ->
+                _allTasks.postValue(taskList)
+            }
+        }
+    }
+
+
 }
